@@ -13,6 +13,12 @@ pub struct Hit { message: Message, at: u64 }
 /// T3 Code's database isn't where it should be.
 pub struct NoDatabase { path: str }
 
+/// The person's own folder, which T3 Code and Codex keep theirs in on every system.
+fn home() -> str needs { std.sys.Env } {
+    if std.os.target() is .Windows { (std.sys.Env.var("USERPROFILE") ?? "C:/").replace("\\", "/") }
+    else { std.sys.Env.var("HOME") ?? "/" }
+}
+
 /// The messages a person typed, or with `everyone` the agents' too.
 fn messages(home: str, everyone: bool) -> Vec<Message> needs { said.db.Sqlite, std.sys.Fs }
     fails { NoDatabase, said.db.Failed, std.Malformed, std.sys.IoError } {
@@ -195,7 +201,7 @@ fn run() -> u8 needs { said.db.Sqlite, std.sys.Fs, std.sys.Stdio, std.sys.Env, s
     }
 
     let hits: Vec<Hit> = []
-    for m in messages(std.sys.Env.var("HOME") ?? "/", everyone)? {
+    for m in messages(home(), everyone)? {
         if std.text.ascii_lower_str(m.place).contains(place) && place_in(m.text, needles) is .Some(at) {
             hits.push(Hit { message: m.clone(), at })
         }

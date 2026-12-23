@@ -1,12 +1,15 @@
 #!/bin/sh
 # Runs a built said against an invented T3 Code database, in a home folder of its own.
 # Usage: .github/smoke-test.sh path/to/said
+# Windows takes the time zone from its settings, so there they must say UTC.
 set -eu
 
 said="$(realpath "$1")"
 HOME="$(mktemp -d)"
-export HOME TZ=UTC
 trap 'rm -rf "$HOME"' EXIT
+# On Windows, in Git Bash, programs need Windows' way of writing the path.
+if command -v cygpath > /dev/null; then HOME="$(cygpath -m "$HOME")"; fi
+export HOME USERPROFILE="$HOME" TZ=UTC
 
 # Without a database, it says where it looked.
 if "$said" hours 2> "$HOME/error"; then echo "expected a failure without a database"; exit 1; fi
@@ -25,7 +28,7 @@ INSERT INTO projection_projects VALUES ('p', 'florist');
 INSERT INTO orchestration_v2_projection_threads VALUES ('t', 'p', 'Contact page');
 """)
 for role, by, at, text in [
-    ("user", "user", "2026-03-02T09:14:00.000Z", "Put the opening hours above the map."),
+    ("user", "user", "2026-03-02T09:14:00.000Z", "Put the caf\u00e9\u2019s opening hours above the \u201cmap\u201d."),
     ("assistant", "agent", "2026-03-02T09:16:00.000Z", "The opening hours are above the map now."),
     ("user", "user", "2026-03-05T16:40:00.000Z", "The opening hours are wrong on Sundays, we close at noon."),
 ]:
@@ -44,11 +47,12 @@ cat > "$HOME/expected" <<'OUT'
     Read the opening hours from a file
 
  2 Mar 2026, 09:14  florist: Contact page
-    Put the opening hours above the map.
+    Put the café's opening hours above the "map".
 
 3 messages.
 OUT
 diff "$HOME/expected" "$HOME/out"
+"$said" "CAFé's" | grep -qx "1 message."
 "$said" -a -p florist "opening hours" | grep -q "(agent)"
 if "$said" "no such words" > /dev/null; then echo "expected exit status 1 when nothing is found"; exit 1; fi
 echo "Smoke test passed."

@@ -1,6 +1,6 @@
 Package {
     name: "said"
-    version: "0.1.1"
+    version: "0.2.0"
     entry: "said.main"
     ffi: Ffi {
         symbols: ["sqlite3_*", "memcpy"]

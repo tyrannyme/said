@@ -30,7 +30,7 @@ It is free, it runs on your machine, and it only reads. It never writes to T3 Co
 
 ## Install
 
-For Linux on x86-64, with glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35 and later):
+**Linux** on x86-64, with glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35 and later):
 
 ```sh
 curl -fsSLO https://github.com/tyrannyme/said/releases/latest/download/said-linux-x86_64.tar.gz
@@ -38,7 +38,34 @@ tar -xzf said-linux-x86_64.tar.gz
 install -Dm755 said-linux-x86_64/said ~/.local/bin/said
 ```
 
-Each [release](https://github.com/tyrannyme/said/releases) also has a `checksums.txt`. It has only been tried on Linux, with T3 Code installed on the same machine.
+**Mac** with Apple silicon (not Intel), on macOS 15 or newer:
+
+```sh
+curl -fsSLO https://github.com/tyrannyme/said/releases/latest/download/said-macos-arm64.tar.gz
+tar -xzf said-macos-arm64.tar.gz
+mkdir -p ~/.local/bin && cp said-macos-arm64/said ~/.local/bin/
+```
+
+If your terminal then can't find `said`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` and open a new one.
+
+**Windows** 10 or 11, 64-bit, in PowerShell:
+
+```powershell
+curl.exe -fsSLO https://github.com/tyrannyme/said/releases/latest/download/said-windows-x86_64.zip
+Expand-Archive said-windows-x86_64.zip .
+Copy-Item said-windows-x86_64\said.exe $env:LOCALAPPDATA\Microsoft\WindowsApps
+```
+
+The last line uses a folder where Windows already looks for programs. Any other folder on your `PATH` works too.
+
+`said` isn't signed, so your system can't tell who made it. The commands above normally run without a warning. If you download it with a browser instead, macOS and Windows may block it. To allow it, run one of these on the unpacked program:
+
+- Mac: `xattr -d com.apple.quarantine said`
+- Windows: `Unblock-File said.exe`
+
+Windows' Smart App Control, if you have it on, can block unsigned programs either way. Each [release](https://github.com/tyrannyme/said/releases) has a `checksums.txt` to check your download against.
+
+`said` needs T3 Code's data on the same machine. It has been used with a real T3 Code on Linux and Windows 11, and on a Mac only with an invented database.
 
 ## Use
 
@@ -52,7 +79,11 @@ Each [release](https://github.com/tyrannyme/said/releases) also has a `checksums
 
 Upper and lower case count as the same, for the letters A to Z. Your agents can run it too, which saves them asking you something you already answered.
 
+In Windows PowerShell, accents can break when you pipe the output or save it. Run `[Console]::OutputEncoding = [Text.Encoding]::UTF8` first.
+
 ## Where it looks
+
+In your home folder, on every system:
 
 - **T3 Code's database**, `~/.t3/userdata/statev2.sqlite`. This is T3 Code's internal storage, not a public interface. An update to T3 Code can change it, and `said` will then stop working until it is updated too.
 - **Codex's prompt history**, `~/.codex/history.jsonl`, if you have one. These show up as "Codex".
@@ -67,6 +98,8 @@ cd said
 blood test
 blood build --release -o said
 ```
+
+That works on Linux and Macs. Blood 0.0.20 has no Windows version to download, so `said.exe` starts on Linux and is finished on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows).
 
 ## Contributing and security
 
