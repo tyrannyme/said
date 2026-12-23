@@ -1,0 +1,10 @@
+Package {
+    name: "said"
+    version: "0.1.0"
+    entry: "said.main"
+    ffi: Ffi {
+        symbols: ["sqlite3_*", "memcpy"]
+        // SQLite's own source, 3.55.0 from sqlite.org.
+        common: Link { c_sources: ["sqlite/sqlite3.c"], c_flags: ["-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DQS=0"] }
+    }
+}

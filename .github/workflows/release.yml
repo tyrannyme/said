@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches the version
+        run: |
+          version="v$(sed -nE 's/^ *version: "([^"]+)".*/\1/p' package.blood)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but package.blood says $version. Set the version, then tag again."
+            exit 1
+          fi
+
+      - run: .github/install-blood.sh
+      - run: blood test
+
+      # Without this, Blood uses instructions that older processors don't have.
+      - run: blood build --release -o said
+        env:
+          BLOOD_CPU: generic
+
+      # The README states this floor.
+      - name: Check the glibc it needs
+        run: |
+          floor=2.34
+          needs="$(objdump -T said | grep -oE 'GLIBC_[0-9.]+' | sed 's/GLIBC_//' | sort -Vu | tail -n 1)"
+          echo "said needs glibc $needs"
+          if [ -z "$needs" ] || [ "$(printf '%s\n' "$floor" "$needs" | sort -V | tail -n 1)" != "$floor" ]; then
+            echo "::error::said needs glibc $needs, but the README says $floor."
+            exit 1
+          fi
+
+      - run: .github/smoke-test.sh ./said
+
+      - name: Package it
+        run: |
+          mkdir -p out/said-linux-x86_64
+          cp said LICENSE out/said-linux-x86_64/
+          cp ~/.blood/default/LICENSE out/said-linux-x86_64/LICENSE-blood.txt
+          cp ~/.blood/default/UNICODE-LICENSE.txt out/said-linux-x86_64/LICENSE-unicode.txt
+          cd out
+          tar -czf said-linux-x86_64.tar.gz said-linux-x86_64
+          sha256sum said-linux-x86_64.tar.gz | tee checksums.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/said-linux-x86_64.tar.gz out/checksums.txt \
+            --title "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --notes "For Linux on x86-64 with glibc 2.34 or newer. The [README](https://github.com/$GITHUB_REPOSITORY#install) says how to install it."

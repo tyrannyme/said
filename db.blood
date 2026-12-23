@@ -1,0 +1,76 @@
+/// The little of SQLite that said needs, built in from `sqlite/`. Everything here only reads.
+namespace said.db
+
+pub extern service Sqlite {
+    fn open(path: std.ffi.CStr, @ptr mut db: [u64], flags: i32, vfs: u64) -> i32 = "sqlite3_open_v2";
+    fn busy_timeout(db: u64, ms: i32) -> i32 = "sqlite3_busy_timeout";
+    fn prepare(db: u64, sql: std.ffi.CStr, len: i32, @ptr mut stmt: [u64], tail: u64) -> i32 = "sqlite3_prepare_v2";
+    fn errcode(db: u64) -> i32 = "sqlite3_errcode";
+    fn step(stmt: u64) -> i32 = "sqlite3_step";
+    fn text(stmt: u64, column: i32) -> u64 = "sqlite3_column_text";
+    fn bytes(stmt: u64, column: i32) -> i32 = "sqlite3_column_bytes";
+    fn finalize(stmt: u64) -> i32 = "sqlite3_finalize";
+    fn close(db: u64) -> i32 = "sqlite3_close_v2";
+    fn copy(@ptr mut to: [u8], from: u64, len: std.ffi.CSize) -> u64 = "memcpy";
+}
+
+/// SQLite's own number for what went wrong.
+@derive(Copy) pub struct Failed { code: i32 }
+
+const READ_ONLY: i32 = 1
+const ROW: i32 = 100
+const DONE: i32 = 101
+
+/// Runs `sql` on the database at `path`, and gives back every row's columns as text.
+pub fn rows(path: str, sql: str, columns: i32) -> Vec<Vec<str>> needs { Sqlite } fails { Failed, std.Malformed } {
+    let all: Vec<Vec<str>> = []
+    provide { std.mem.Arena } {
+        let end = read(std.ffi.CStr.from_str(path)?, std.ffi.CStr.from_str(sql)?, columns, mut all)
+        if end != DONE { fail Failed { code: end } }
+    }
+    all
+}
+
+/// Gives back how it ended: `DONE`, or what went wrong.
+fn read(path: std.ffi.CStr, sql: std.ffi.CStr, columns: i32, mut all: Vec<Vec<str>>) -> i32 needs { Sqlite } {
+    let db = opened(path)
+    Sqlite.busy_timeout(db, 5000)
+    let stmt = prepared(db, sql)
+    let got = if stmt == 0 { Sqlite.errcode(db) } else { read_rows(stmt, columns, mut all) }
+    Sqlite.finalize(stmt)
+    Sqlite.close(db)
+    got
+}
+
+fn opened(path: std.ffi.CStr) -> u64 needs { Sqlite } {
+    let db: Vec<u64> = [0]
+    Sqlite.open(path, mut db.slice_mut(0, 1), READ_ONLY, 0)
+    db[0]
+}
+
+/// 0 when `sql` can't be run.
+fn prepared(db: u64, sql: std.ffi.CStr) -> u64 needs { Sqlite } {
+    let stmt: Vec<u64> = [0]
+    Sqlite.prepare(db, sql, -1, mut stmt.slice_mut(0, 1), 0)
+    stmt[0]
+}
+
+fn read_rows(stmt: u64, columns: i32, mut all: Vec<Vec<str>>) -> i32 needs { Sqlite } {
+    let got = Sqlite.step(stmt)
+    while got == ROW {
+        let row: Vec<str> = []
+        for c in 0..columns { row.push(column(stmt, c)) }
+        all.push(row)
+        got = Sqlite.step(stmt)
+    }
+    got
+}
+
+fn column(stmt: u64, c: i32) -> str needs { Sqlite } {
+    let from = Sqlite.text(stmt, c) // before its length, as SQLite asks
+    let len = Sqlite.bytes(stmt, c).to_u64()
+    if from == 0 || len == 0 { return "" }
+    let d = std.bytes.Bytes.zeroed(len)
+    Sqlite.copy(mut d.slice_mut(0, len), from, std.ffi.CSize.from_u64(len))
+    std.text.from_utf8_lossy(d)
+}

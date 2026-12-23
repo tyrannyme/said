@@ -1,0 +1,67 @@
+/// Tests for reading T3 Code's messages, searching them and showing them.
+namespace said_tests
+
+fn said_at(move when: str, move text: str) -> said.Hit {
+    said.Hit { message: said.Message { when, place: "florist: Bugs", text }, at: 0 }
+}
+
+test "a plain message stays as it is" {
+    assert said.tidy("[a] (b)\nc") == "[a] (b)\nc"
+    assert said.tidy("") == ""
+}
+
+test "a quote shows what was quoted and the comment" {
+    let link = "[Assistant quote](t3-citation://v1/e/t/m?text=It+broke%2C%0Aagain%29&start=1&end=9&comment=Fix+it%21+100%25)"
+    assert said.tidy("$link\nand this") == "> It broke, again)\nFix it! 100%\nand this"
+}
+
+test "other links from t3 keep only their name" {
+    assert said.tidy("See [Thread: Bugs](t3-context://v1/thread/9) now") == "See [Thread: Bugs] now"
+    assert said.tidy("cut off ](t3-context://v1") == "cut off ](t3-context://v1"
+}
+
+test "curly quotes become plain" {
+    assert said.tidy("don’t “go”") == "don't \"go\""
+}
+
+test "a link value is decoded" {
+    assert said.value_of("t3:x?text=a%C3%A9+b&comment=", "text") == "aé b"
+    assert said.value_of("t3:x?text=50%&comment=ok", "text") == "50%"
+    assert said.value_of("t3:x?text=a", "comment") == ""
+    assert said.value_of("t3:x", "comment") == ""
+}
+
+test "a prompt typed in codex is read" {
+    let line = r#"{"session_id":"s","ts":1766500200,"text":"Fix the opening hours"}"#
+    let m = said.typed_in_codex(line) ?? said.Message { when: "", place: "", text: "" }
+    assert m.text == "Fix the opening hours" && m.place == "Codex" && !m.agent
+    assert m.when.starts_with("2025-12-23T14:30:00")
+    assert said.typed_in_codex("{\"broken") is .None
+}
+
+test "all the words must be there" {
+    assert said.place_in("The Opening Hours are wrong", ["wrong", "opening"]) == .Some(22)
+    assert said.place_in("The Opening Hours are wrong", ["opening", "right"]) == .None
+}
+
+test "a phrase is found across lines and after accents" {
+    assert said.place_in("é opening\nhours", ["opening hours"]) == .Some(3)
+}
+
+test "repeats are dropped and the newest comes first" {
+    let found = said.newest_first([said_at("2026-12-01", "a"), said_at("2026-12-03", "b"), said_at("2026-12-01", "a")])
+    assert found.len() == 2
+    assert found[0].message.text == "b"
+}
+
+test "a long message is cut between words" {
+    let long = "word ".repeat(200)
+    let cut = said.excerpt("${long}needle ${long}", 1000)
+    assert cut.starts_with("… word") && cut.ends_with("word …") && cut.contains("needle")
+    assert said.excerpt("short", 0) == "short"
+}
+
+test "a chat outside any project goes by its own name" {
+    assert said.place_of("No project", "Notes") == "Notes"
+    assert said.place_of("florist", "Bugs") == "florist: Bugs"
+}
