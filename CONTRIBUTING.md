@@ -39,7 +39,7 @@ Say what changed and why, and add a test when behaviour changes. **Never paste r
 
 ## Releases
 
-Set the version in `package.blood`, commit, and push a matching tag such as `v0.1.0`. GitHub Actions builds the program and publishes it.
+Set the version in `package.blood`, commit, and push a matching tag such as `v0.1.1`. GitHub Actions builds the program and publishes it.
 
 ## Security
 

@@ -28,21 +28,17 @@ jobs:
       - run: .github/install-blood.sh
       - run: blood test
 
-      # Without this, Blood uses instructions that older processors don't have.
+      # The first setting keeps it working on older processors, the second on glibc older than 2.36.
       - run: blood build --release -o said
         env:
           BLOOD_CPU: generic
+          BLOOD_NO_RELR: 1
 
-      # The README states this floor.
-      - name: Check the glibc it needs
+      # The README promises glibc 2.34, which is what Rocky Linux 9 has.
+      - name: Check it starts with glibc 2.34
         run: |
-          floor=2.34
-          needs="$(objdump -T said | grep -oE 'GLIBC_[0-9.]+' | sed 's/GLIBC_//' | sort -Vu | tail -n 1)"
-          echo "said needs glibc $needs"
-          if [ -z "$needs" ] || [ "$(printf '%s\n' "$floor" "$needs" | sort -V | tail -n 1)" != "$floor" ]; then
-            echo "::error::said needs glibc $needs, but the README says $floor."
-            exit 1
-          fi
+          docker run --rm -v "$PWD/said:/said:ro" rockylinux:9 sh -c 'ldd --version | head -n 1; /said hours 2>&1 || true' | tee started
+          grep -q "no T3 Code database" started
 
       - run: .github/smoke-test.sh ./said
 
