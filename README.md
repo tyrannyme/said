@@ -40,6 +40,8 @@ install -Dm755 said-linux-x86_64/said ~/.local/bin/said
 
 **Mac** with Apple silicon (not Intel), on macOS 15 or newer:
 
+> The Mac download of 0.2.0 isn't up yet. GitHub is short on Macs to build it on.
+
 ```sh
 curl -fsSLO https://github.com/tyrannyme/said/releases/latest/download/said-macos-arm64.tar.gz
 tar -xzf said-macos-arm64.tar.gz
