@@ -90,7 +90,7 @@ In your home folder, on every system:
 
 ## Build it yourself
 
-It is written in [Blood](https://blood-lang.org), a language in early pre-alpha. You need Blood 0.0.20 and Clang 16 or newer.
+It is written in [Blood](https://blood-lang.org), a language in early pre-alpha. You need Blood 0.0.23 and Clang 16 or newer.
 
 ```sh
 git clone https://github.com/tyrannyme/said.git
@@ -99,7 +99,7 @@ blood test
 blood build --release -o said
 ```
 
-That works on Linux and Macs. Blood 0.0.20 has no Windows version to download, so `said.exe` starts on Linux and is finished on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows).
+That works on Linux and Macs. Blood's Windows version is still experimental, so `said.exe` starts on Linux and is finished on Windows: see [CONTRIBUTING.md](CONTRIBUTING.md#windows).
 
 ## Contributing and security
 

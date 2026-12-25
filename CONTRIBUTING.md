@@ -12,7 +12,7 @@ Writing to T3 Code's files, using the network, and a graphical interface are out
 
 ## Setup
 
-You need Linux on x86-64 or a Mac with Apple silicon, Clang 16 or newer, Python 3 for the smoke test, and Blood 0.0.20. `.github/install-blood.sh` installs that version of Blood with its own installer. `blood guide` explains the language.
+You need Linux on x86-64 or a Mac with Apple silicon, Clang 16 or newer, Python 3 for the smoke test, and Blood 0.0.23. `.github/install-blood.sh` installs that version of Blood with its own installer. `blood guide` explains the language.
 
 - `main.blood`: reading, searching and printing messages.
 - `db.blood`: the few SQLite calls it needs.
@@ -35,7 +35,7 @@ The smoke test runs the program against an invented database in a temporary fold
 
 ### Windows
 
-Blood 0.0.20 has no Windows version to download, so CI builds `said.exe` in two steps. On Linux, Blood writes the program as LLVM code for Windows:
+Blood's Windows version is still experimental, so CI builds `said.exe` in two steps. On Linux, Blood writes the program as LLVM code for Windows:
 
 ```sh
 BLOOD_CPU=generic blood build --release --emit ir --target x86_64-pc-windows-msvc -o ir
