@@ -12,7 +12,7 @@ Writing to T3 Code's files, using the network, and a graphical interface are out
 
 ## Setup
 
-You need Linux on x86-64 or a Mac with Apple silicon, Clang 16 or newer, Python 3 for the smoke test, and Blood 0.0.25. `.github/install-blood.sh` installs that version of Blood with its own installer. `blood guide` explains the language.
+You need Linux on x86-64 or a Mac with Apple silicon, Clang 16 or newer, Python 3 for the smoke test, and Blood 0.0.28. `.github/install-blood.sh` installs that version of Blood with its own installer. `blood guide` explains the language.
 
 - `main.blood`: reading, searching and printing messages.
 - `db.blood`: the few SQLite calls it needs.

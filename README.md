@@ -90,7 +90,7 @@ In your home folder, on every system:
 
 ## Build it yourself
 
-It is written in [Blood](https://blood-lang.org), a language in early pre-alpha. You need Blood 0.0.25 and Clang 16 or newer.
+It is written in [Blood](https://blood-lang.org), a language in early pre-alpha. You need Blood 0.0.28 and Clang 16 or newer.
 
 ```sh
 git clone https://github.com/tyrannyme/said.git
